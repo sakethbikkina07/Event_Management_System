@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+{% block title %}Login{% endblock %}
+{% block content %}
+<div class="form-page">
+  <div class="form-card">
+    <div class="form-header">
+      <div class="form-logo"><i class="fas fa-calendar-star"></i> EventPro</div>
+      <h1 class="form-title">Welcome Back</h1>
+      <p class="form-sub">Sign in to access your events and registrations</p>
+    </div>
+    <form method="POST" action="{{ url_for('auth.login') }}">
+      <div class="form-group">
+        <label>Email Address</label>
+        <div class="input-group">
+          <i class="fas fa-envelope input-icon"></i>
+          <input type="email" name="email" class="form-input" placeholder="your@college.edu.in" required autocomplete="email">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <div class="input-group" style="position:relative">
+          <i class="fas fa-lock input-icon"></i>
+          <input type="password" name="password" id="pwdInput" class="form-input" placeholder="Enter your password" required autocomplete="current-password">
+          <i class="fas fa-eye" id="togglePwd" style="position:absolute;right:14px;top:50%;transform:translateY(-50%);cursor:pointer;color:var(--text-muted)"></i>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px">
+        <label class="form-check"><input type="checkbox" name="remember"><span>Remember me</span></label>
+      </div>
+      <button type="submit" class="btn btn-red btn-full btn-lg"><i class="fas fa-right-to-bracket"></i> Sign In</button>
+    </form>
+    <div class="form-footer">Don't have an account? <a href="{{ url_for('auth.register') }}">Create one</a></div>
+  </div>
+</div>
+<script>
+document.getElementById('togglePwd').addEventListener('click',function(){
+  var p=document.getElementById('pwdInput');
+  var isText=p.type==='text';
+  p.type=isText?'password':'text';
+  this.className=isText?'fas fa-eye':'fas fa-eye-slash';
+  this.style='position:absolute;right:14px;top:50%;transform:translateY(-50%);cursor:pointer;color:var(--text-muted)';
+});
+</script>
+{% endblock %}

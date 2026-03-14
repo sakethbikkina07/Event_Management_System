@@ -1,0 +1,13 @@
+# Core dependency (already bundled with Python 3.x standard library)
+# Only Flask is needed from pip — everything else uses Python stdlib
+Flask>=3.0.0
+
+# Optional (for Razorpay payments - installs automatically with pip if network available)
+# razorpay>=1.4.1
+
+# To install:
+#   pip install Flask
+#
+# To run:
+#   python seed.py      ← creates DB + demo data
+#   python app.py       ← starts server at http://localhost:5000

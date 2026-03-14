@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+{% from 'admin/_sidebar.html' import sidebar %}
+{% block title %}Admin Dashboard{% endblock %}
+{% block content %}
+<div class="admin-layout">
+  {{ sidebar('dashboard') }}
+  <main class="admin-main">
+    <div class="admin-header">
+      <h1 class="admin-title">Dashboard</h1>
+      <p class="admin-sub">Welcome back, {{ current_user['name'] }}</p>
+    </div>
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-card-icon" style="background:rgba(233,69,96,.15);color:var(--accent)"><i class="fas fa-calendar-days"></i></div><div class="stat-card-val">{{ total_events }}</div><div class="stat-card-label">Total Events</div></div>
+      <div class="stat-card"><div class="stat-card-icon" style="background:rgba(124,58,237,.15);color:#a78bfa"><i class="fas fa-users"></i></div><div class="stat-card-val">{{ total_users }}</div><div class="stat-card-label">Students</div></div>
+      <div class="stat-card"><div class="stat-card-icon" style="background:rgba(16,185,129,.15);color:#34d399"><i class="fas fa-ticket"></i></div><div class="stat-card-val">{{ total_regs }}</div><div class="stat-card-label">Registrations</div></div>
+      <div class="stat-card"><div class="stat-card-icon" style="background:rgba(245,158,11,.15);color:var(--gold)"><i class="fas fa-calendar-check"></i></div><div class="stat-card-val">{{ upcoming }}</div><div class="stat-card-label">Upcoming</div></div>
+      <div class="stat-card"><div class="stat-card-icon" style="background:rgba(251,191,36,.15);color:#fbbf24"><i class="fas fa-clock"></i></div><div class="stat-card-val">{{ pending_verifications }}</div><div class="stat-card-label">Pending Payments</div></div>
+    </div>
+
+    <div style="display:flex;gap:12px;margin-bottom:32px;flex-wrap:wrap">
+      <a href="{{ url_for('admin.create_event') }}" class="btn btn-red"><i class="fas fa-plus"></i> New Event</a>
+      <a href="{{ url_for('admin.manage_events') }}" class="btn btn-ghost"><i class="fas fa-list"></i> All Events</a>
+      <a href="{{ url_for('admin.manage_users') }}" class="btn btn-ghost"><i class="fas fa-users"></i> Users</a>
+    </div>
+
+    {% if events_list %}
+    <h3 style="font-size:16px;font-weight:600;margin-bottom:14px">Recent Events</h3>
+    <div class="table-wrapper" style="margin-bottom:32px">
+      <table class="table">
+        <thead><tr><th>Event</th><th>Date</th><th>Category</th><th>Registrations</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody>
+          {% for e in events_list %}
+          <tr>
+            <td><strong>{{ e['title'] }}</strong></td>
+            <td>{{ e['event_date'][:10] }}</td>
+            <td>{{ e['category'] }}</td>
+            <td>{{ e['reg_count'] if e['reg_count'] is defined else '—' }}/{{ e['capacity'] }}</td>
+            <td><span class="status-badge {% if e['is_active'] %}status-confirmed{% else %}status-cancelled{% endif %}">{% if e['is_active'] %}Active{% else %}Inactive{% endif %}</span></td>
+            <td style="display:flex;gap:6px">
+              <a href="{{ url_for('admin.edit_event', event_id=e['id']) }}" class="btn btn-ghost btn-sm"><i class="fas fa-pen"></i></a>
+              <a href="{{ url_for('admin.event_registrations', event_id=e['id']) }}" class="btn btn-ghost btn-sm"><i class="fas fa-users"></i></a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+
+    {% if recent_regs %}
+    <h3 style="font-size:16px;font-weight:600;margin-bottom:14px">Recent Registrations</h3>
+    <div class="table-wrapper">
+      <table class="table">
+        <thead><tr><th>Student</th><th>Event</th><th>Date</th><th>UTR No.</th><th>Screenshot</th><th>Payment</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody>
+          {% for r in recent_regs %}
+          <tr>
+            <td>{{ r['student_name'] }}</td>
+            <td>{{ r['event_title'] }}</td>
+            <td>{{ r['registered_at'][:10] }}</td>
+            <td>{% if r['utr_number'] %}<code style="font-size:11px;color:var(--accent)">{{ r['utr_number'] }}</code>{% else %}<span style="color:var(--text-muted)">—</span>{% endif %}</td>
+            <td>{% if r['payment_screenshot'] %}<a href="{{ url_for('static', filename='uploads/payment_proofs/' + r['payment_screenshot']) }}" target="_blank"><img src="{{ url_for('static', filename='uploads/payment_proofs/' + r['payment_screenshot']) }}" style="height:36px;border-radius:4px;border:1px solid var(--border)"></a>{% else %}<span style="color:var(--text-muted)">—</span>{% endif %}</td>
+            <td><span class="status-badge {% if r['payment_status']=='paid' %}status-confirmed{% elif r['payment_status']=='pending_verification' %}status-pending{% elif r['payment_status']=='not_required' %}status-confirmed{% else %}status-cancelled{% endif %}">{{ r['payment_status'].replace('_',' ').title() }}</span></td>
+            <td><span class="status-badge {% if r['status']=='confirmed' %}status-confirmed{% else %}status-cancelled{% endif %}">{{ r['status'].capitalize() }}</span></td>
+            <td>
+              <form method="POST" action="{{ url_for('admin.delete_registration', reg_id=r['id']) }}"
+                    onsubmit="return confirm('Delete this registration permanently?')">
+                <button type="submit" class="btn btn-sm" style="background:transparent;color:#f87171;border:1px solid #f87171;padding:4px 10px">
+                  <i class="fas fa-trash"></i>
+                </button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+  </main>
+</div>
+{% endblock %}

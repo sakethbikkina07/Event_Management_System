@@ -1,0 +1,79 @@
+{% extends 'base.html' %}
+{% block title %}{{ event['title'] }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="page-header-container">
+    <div class="page-breadcrumb"><a href="{{ url_for('main.index') }}">Home</a> / <a href="{{ url_for('events.list_events') }}">Events</a> / {{ event['title'] }}</div>
+  </div>
+</div>
+
+<div class="event-detail-grid">
+  <div>
+    <div class="event-banner">{{ event['banner_emoji'] or '🎉' }}</div>
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px">
+      <span class="event-card-category" style="font-size:13px">{{ event['category'] or 'General' }}</span>
+      {% if event['is_paid'] %}<span class="status-badge status-pending">Paid</span>{% else %}<span class="status-badge status-confirmed">Free</span>{% endif %}
+      {% if event['is_full'] %}<span class="status-badge status-cancelled">Full</span>
+      {% elif not event['is_open'] %}<span class="status-badge status-cancelled">Closed</span>
+      {% else %}<span class="status-badge status-confirmed">Open</span>{% endif %}
+    </div>
+    <h1 class="event-detail-title">{{ event['title'] }}</h1>
+    <div class="event-detail-meta">
+      <div class="detail-row"><i class="fas fa-calendar"></i> {{ event['event_date'][:10] }}</div>
+      <div class="detail-row"><i class="fas fa-clock"></i> {{ event['event_date'][11:16] if event['event_date']|length > 10 else 'TBD' }}</div>
+      <div class="detail-row"><i class="fas fa-location-dot"></i> {{ event['venue'] }}</div>
+      {% if event['organizer'] %}<div class="detail-row"><i class="fas fa-user-tie"></i> {{ event['organizer'] }}</div>{% endif %}
+      {% if event['contact_email'] %}<div class="detail-row"><i class="fas fa-envelope"></i> {{ event['contact_email'] }}</div>{% endif %}
+      {% if event['registration_deadline'] %}<div class="detail-row"><i class="fas fa-hourglass-end"></i> Deadline: {{ event['registration_deadline'][:16] }}</div>{% endif %}
+    </div>
+    <div class="event-desc">
+      <h3>About This Event</h3>
+      <p>{{ event['description'] }}</p>
+    </div>
+    {% if event['tags'] %}
+    <div class="tags-list">{% for tag in event['tags'].split(',') %}<span class="tag">{{ tag.strip() }}</span>{% endfor %}</div>
+    {% endif %}
+  </div>
+
+  <div>
+    <div class="event-sidebar-card">
+      <div class="sidebar-price {% if event['is_paid'] %}paid{% else %}free{% endif %}">
+        {% if event['is_paid'] %}₹{{ event['price']|int }}{% else %}Free{% endif %}
+      </div>
+      <div class="sidebar-seats">{{ event['seats_left'] }} seats left of {{ event['capacity'] }}</div>
+      <div class="capacity-bar" style="margin-bottom:22px">
+        <div class="capacity-bar-track"><div class="capacity-bar-fill" style="width:{{ [[event['reg_count']*100//event['capacity'],100]|min,0]|max }}%"></div></div>
+        <div class="capacity-text">{{ event['reg_count'] }} registered</div>
+      </div>
+
+      {% if current_user %}
+        {% if is_registered %}
+        <div class="alert alert-info" style="margin-bottom:16px"><i class="fas fa-circle-check"></i> You are registered!</div>
+        <form method="POST" action="{{ url_for('events.unregister_event', event_id=event['id']) }}">
+          <button type="submit" class="btn btn-danger btn-full btn-lg" onclick="return confirm('Unregister from this event?')"><i class="fas fa-xmark"></i> Cancel Registration</button>
+        </form>
+        {% elif not event['is_open'] %}
+        <button class="btn btn-ghost btn-full btn-lg" disabled style="opacity:.5;cursor:not-allowed">
+          {% if event['is_full'] %}Registration Full{% else %}Registration Closed{% endif %}
+        </button>
+        {% else %}
+        <form method="POST" action="{{ url_for('events.register_event', event_id=event['id']) }}">
+          <button type="submit" class="btn btn-red btn-full btn-lg">
+            {% if event['is_paid'] %}<i class="fas fa-credit-card"></i> Pay &amp; Register{% else %}<i class="fas fa-ticket"></i> Register Now{% endif %}
+          </button>
+        </form>
+        {% endif %}
+      {% else %}
+      <a href="{{ url_for('auth.login') }}" class="btn btn-red btn-full btn-lg" style="display:block;text-align:center"><i class="fas fa-right-to-bracket"></i> Login to Register</a>
+      <div class="form-footer" style="margin-top:12px">New here? <a href="{{ url_for('auth.register') }}">Create an account</a></div>
+      {% endif %}
+
+      <div style="margin-top:22px;padding-top:18px;border-top:1px solid var(--border)">
+        <div class="detail-row" style="margin-bottom:8px"><i class="fas fa-users"></i> Capacity: {{ event['capacity'] }}</div>
+        <div class="detail-row"><i class="fas fa-tag"></i> {{ event['category'] or 'General' }}</div>
+        {% if event['is_paid'] %}<div class="detail-row" style="margin-top:8px"><i class="fas fa-shield-check" style="color:#34d399"></i> <span style="font-size:12px;color:var(--text-muted)">Secured by Razorpay</span></div>{% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

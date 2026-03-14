@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% from 'admin/_sidebar.html' import sidebar %}
+{% block title %}Manage Events{% endblock %}
+{% block content %}
+<div class="admin-layout">
+  {{ sidebar('events') }}
+  <main class="admin-main">
+    <div class="admin-header" style="display:flex;justify-content:space-between;align-items:flex-start">
+      <div><h1 class="admin-title">Manage Events</h1><p class="admin-sub">{{ events|length }} total events</p></div>
+      <a href="{{ url_for('admin.create_event') }}" class="btn btn-red"><i class="fas fa-plus"></i> Create Event</a>
+    </div>
+    {% if events %}
+    <div class="table-wrapper">
+      <table class="table">
+        <thead><tr><th>Title</th><th>Category</th><th>Date</th><th>Seats</th><th>Type</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody>
+          {% for e in events %}
+          <tr>
+            <td><strong>{{ e['title'] }}</strong><br><span style="font-size:12px;color:var(--text-muted)">{{ e['venue'] }}</span></td>
+            <td>{{ e['category'] }}</td>
+            <td>{{ e['event_date'][:10] }}</td>
+            <td>{{ e['reg_count'] }}/{{ e['capacity'] }}</td>
+            <td>{% if e['is_paid'] %}<span class="status-badge status-pending">₹{{ e['price']|int }}</span>{% else %}<span class="status-badge status-confirmed">Free</span>{% endif %}</td>
+            <td><span class="status-badge {% if e['is_active'] %}status-confirmed{% else %}status-cancelled{% endif %}">{% if e['is_active'] %}Active{% else %}Inactive{% endif %}</span></td>
+            <td>
+              <div style="display:flex;gap:6px;flex-wrap:wrap">
+                <a href="{{ url_for('events.event_detail', event_id=e['id']) }}" class="btn btn-ghost btn-sm" title="View"><i class="fas fa-eye"></i></a>
+                <a href="{{ url_for('admin.edit_event', event_id=e['id']) }}" class="btn btn-ghost btn-sm" title="Edit"><i class="fas fa-pen"></i></a>
+                <a href="{{ url_for('admin.event_registrations', event_id=e['id']) }}" class="btn btn-ghost btn-sm" title="Registrations"><i class="fas fa-users"></i></a>
+                <form method="POST" action="{{ url_for('admin.delete_event', event_id=e['id']) }}" style="display:inline">
+                  <button type="submit" class="btn btn-danger btn-sm" onclick="return confirm('Delete this event and all registrations?')"><i class="fas fa-trash"></i></button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state"><div class="empty-icon">📅</div><h3 class="empty-title">No events yet</h3><a href="{{ url_for('admin.create_event') }}" class="btn btn-red">Create First Event</a></div>
+    {% endif %}
+  </main>
+</div>
+{% endblock %}

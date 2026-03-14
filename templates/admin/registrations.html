@@ -1,0 +1,148 @@
+{% extends 'base.html' %}
+{% from 'admin/_sidebar.html' import sidebar %}
+{% block title %}Registrations — {{ event['title'] }}{% endblock %}
+{% block content %}
+<div class="admin-layout">
+  {{ sidebar('events') }}
+  <main class="admin-main">
+    <div class="admin-header">
+      <h1 class="admin-title">Registrations</h1>
+      <p class="admin-sub">{{ event['title'] }} &mdash; {{ registrations|length }} total</p>
+    </div>
+
+    <!-- Stats bar -->
+    <div style="display:flex;gap:14px;flex-wrap:wrap;margin-bottom:28px">
+      {% set confirmed = registrations|selectattr('status','equalto','confirmed')|list|length %}
+      {% set pending = registrations|selectattr('payment_status','equalto','pending_verification')|list|length %}
+      {% set rejected = registrations|selectattr('status','equalto','cancelled')|list|length %}
+      <div style="background:rgba(52,211,153,.1);border:1px solid rgba(52,211,153,.3);border-radius:8px;padding:12px 20px;display:flex;align-items:center;gap:10px">
+        <i class="fas fa-circle-check" style="color:#34d399"></i>
+        <span style="font-size:14px;font-weight:600;color:#34d399">{{ confirmed }} Confirmed</span>
+      </div>
+      <div style="background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.3);border-radius:8px;padding:12px 20px;display:flex;align-items:center;gap:10px">
+        <i class="fas fa-clock" style="color:#fbbf24"></i>
+        <span style="font-size:14px;font-weight:600;color:#fbbf24">{{ pending }} Pending Verification</span>
+      </div>
+      <div style="background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3);border-radius:8px;padding:12px 20px;display:flex;align-items:center;gap:10px">
+        <i class="fas fa-circle-xmark" style="color:#f87171"></i>
+        <span style="font-size:14px;font-weight:600;color:#f87171">{{ rejected }} Rejected</span>
+      </div>
+    </div>
+
+    {% if registrations %}
+    <div style="display:flex;flex-direction:column;gap:16px">
+      {% for r in registrations %}
+      <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;
+           {% if r['payment_status']=='pending_verification' %}border-left:3px solid #fbbf24{% elif r['status']=='confirmed' %}border-left:3px solid #34d399{% elif r['status']=='cancelled' %}border-left:3px solid #f87171{% endif %}">
+
+        <!-- Student info row -->
+        <div style="display:grid;grid-template-columns:1fr auto;gap:16px;align-items:start;padding:18px 20px">
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px">
+            <div>
+              <p style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px">Student</p>
+              <p style="font-weight:700;font-size:15px">{{ r['student_name'] }}</p>
+              <p style="font-size:12px;color:var(--text-muted)">{{ r['department'] or '' }}</p>
+            </div>
+            <div>
+              <p style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px">Email</p>
+              <p style="font-size:13px">{{ r['student_email'] }}</p>
+            </div>
+            <div>
+              <p style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px">Roll No.</p>
+              <p style="font-size:13px">{{ r['roll_number'] or '—' }}</p>
+            </div>
+            <div>
+              <p style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px">Phone</p>
+              <p style="font-size:13px">{{ r['phone'] or '—' }}</p>
+            </div>
+            <div>
+              <p style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px">Registered</p>
+              <p style="font-size:13px">{{ r['registered_at'][:16] }}</p>
+            </div>
+            <div>
+              <p style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px">Amount</p>
+              <p style="font-size:13px;font-weight:600">{% if r['amount_paid'] and r['amount_paid'] > 0 %}₹{{ r['amount_paid']|int }}{% else %}Free{% endif %}</p>
+            </div>
+          </div>
+          <!-- Status badges -->
+          <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px">
+            <span class="status-badge {% if r['status']=='confirmed' %}status-confirmed{% elif r['status']=='cancelled' %}status-cancelled{% else %}status-pending{% endif %}">
+              {{ r['status'].capitalize() }}
+            </span>
+            <span class="status-badge {% if r['payment_status']=='paid' %}status-confirmed{% elif r['payment_status']=='pending_verification' %}status-pending{% elif r['payment_status']=='rejected' %}status-cancelled{% else %}status-confirmed{% endif %}">
+              {{ r['payment_status'].replace('_',' ').title() }}
+            </span>
+          </div>
+        </div>
+
+        <!-- Payment proof (only for paid events with submitted proof) -->
+        {% if r['utr_number'] or r['payment_screenshot'] %}
+        <div style="border-top:1px solid var(--border);padding:16px 20px;background:rgba(255,255,255,.02)">
+          <p style="font-size:12px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:12px">
+            <i class="fas fa-receipt" style="color:var(--accent)"></i> Payment Proof
+          </p>
+          <div style="display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap">
+            {% if r['utr_number'] %}
+            <div>
+              <p style="font-size:11px;color:var(--text-muted);margin-bottom:4px">UTR / Transaction ID</p>
+              <code style="background:var(--bg-primary);border:1px solid var(--border);padding:6px 12px;border-radius:6px;font-size:13px;letter-spacing:1px;color:var(--accent)">{{ r['utr_number'] }}</code>
+            </div>
+            {% endif %}
+            {% if r['payment_screenshot'] %}
+            <div>
+              <p style="font-size:11px;color:var(--text-muted);margin-bottom:6px">Screenshot</p>
+              <a href="{{ url_for('static', filename='uploads/payment_proofs/' + r['payment_screenshot']) }}" target="_blank">
+                <img src="{{ url_for('static', filename='uploads/payment_proofs/' + r['payment_screenshot']) }}"
+                     style="height:100px;border-radius:8px;border:1px solid var(--border);cursor:pointer;transition:.2s"
+                     onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'"
+                     title="Click to view full size">
+              </a>
+              <p style="font-size:11px;color:var(--text-muted);margin-top:4px">Click to view full size</p>
+            </div>
+            {% endif %}
+          </div>
+
+          <!-- Verify / Reject buttons for pending -->
+          {% if r['payment_status'] == 'pending_verification' %}
+          <div style="display:flex;gap:10px;margin-top:14px">
+            <form method="POST" action="{{ url_for('admin.verify_payment', reg_id=r['id']) }}" style="display:inline">
+              <input type="hidden" name="action" value="approve">
+              <button type="submit" class="btn btn-sm" style="background:#34d399;color:#000;font-weight:700;border:none">
+                <i class="fas fa-check"></i> Approve & Confirm
+              </button>
+            </form>
+            <form method="POST" action="{{ url_for('admin.verify_payment', reg_id=r['id']) }}" style="display:inline">
+              <input type="hidden" name="action" value="reject">
+              <button type="submit" class="btn btn-sm" style="background:#f87171;color:#fff;font-weight:700;border:none">
+                <i class="fas fa-times"></i> Reject
+              </button>
+            </form>
+            <form method="POST" action="{{ url_for('admin.delete_registration', reg_id=r['id']) }}" style="display:inline"
+                  onsubmit="return confirm('Delete this registration permanently?')">
+              <button type="submit" class="btn btn-sm" style="background:#374151;color:#f87171;font-weight:700;border:1px solid #f87171">
+                <i class="fas fa-trash"></i> Delete
+              </button>
+            </form>
+          </div>
+          {% else %}
+          <div style="margin-top:14px">
+            <form method="POST" action="{{ url_for('admin.delete_registration', reg_id=r['id']) }}" style="display:inline"
+                  onsubmit="return confirm('Delete this registration permanently?')">
+              <button type="submit" class="btn btn-sm" style="background:#374151;color:#f87171;font-weight:700;border:1px solid #f87171">
+                <i class="fas fa-trash"></i> Delete Registration
+              </button>
+            </form>
+          </div>
+          {% endif %}
+        </div>
+        {% endif %}
+
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state"><div class="empty-icon">👥</div><h3 class="empty-title">No registrations yet</h3></div>
+    {% endif %}
+  </main>
+</div>
+{% endblock %}

@@ -1,0 +1,21 @@
+{% macro sidebar(active='') %}
+<aside class="admin-sidebar">
+  <div class="sidebar-section">
+    <div class="sidebar-label">Overview</div>
+    <a href="{{ url_for('admin.dashboard') }}" class="sidebar-link {% if active=='dashboard' %}active{% endif %}"><i class="fas fa-gauge-high"></i> Dashboard</a>
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-label">Events</div>
+    <a href="{{ url_for('admin.manage_events') }}" class="sidebar-link {% if active=='events' %}active{% endif %}"><i class="fas fa-calendar-days"></i> Manage Events</a>
+    <a href="{{ url_for('admin.create_event') }}" class="sidebar-link {% if active=='create' %}active{% endif %}"><i class="fas fa-plus-circle"></i> Create Event</a>
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-label">Users</div>
+    <a href="{{ url_for('admin.manage_users') }}" class="sidebar-link {% if active=='users' %}active{% endif %}"><i class="fas fa-users"></i> All Users</a>
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-label">Navigation</div>
+    <a href="{{ url_for('main.index') }}" class="sidebar-link"><i class="fas fa-arrow-left"></i> Back to Site</a>
+  </div>
+</aside>
+{% endmacro %}

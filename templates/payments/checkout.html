@@ -1,0 +1,120 @@
+{% extends 'base.html' %}
+{% block title %}Pay & Register — {{ event['title'] }}{% endblock %}
+{% block content %}
+<div class="checkout-wrapper">
+  <div class="checkout-card" style="max-width:580px">
+    <div class="checkout-header">
+      <div style="font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--text-muted);margin-bottom:8px">Secure Payment</div>
+      <div class="checkout-title">{{ event['title'] }}</div>
+    </div>
+
+    <div class="checkout-event">
+      <div class="detail-row" style="margin-bottom:8px"><i class="fas fa-calendar" style="color:var(--accent)"></i> {{ event['event_date'][:16] }}</div>
+      <div class="detail-row" style="margin-bottom:8px"><i class="fas fa-location-dot" style="color:var(--accent)"></i> {{ event['venue'] }}</div>
+      <div class="detail-row"><i class="fas fa-user" style="color:var(--accent)"></i> {{ user['name'] }} — {{ user['email'] }}</div>
+    </div>
+
+    <div class="checkout-total"><span>Registration Fee</span><strong>₹{{ event['price']|int }}</strong></div>
+
+    <!-- QR Code Section -->
+    <div style="text-align:center;padding:28px 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border);margin:20px 0">
+      <p style="font-size:12px;color:var(--text-muted);margin-bottom:4px;font-weight:700;text-transform:uppercase;letter-spacing:1px">
+        Scan &amp; Pay ₹{{ event['price']|int }}
+      </p>
+      <p style="font-size:12px;color:var(--text-muted);margin-bottom:18px">Use any UPI app to scan and pay</p>
+
+      {% if event['qr_code'] %}
+        <div style="display:inline-block;padding:14px;background:#fff;border-radius:14px;border:3px solid var(--accent)">
+          <img src="{{ url_for('static', filename='uploads/qr_codes/' + event['qr_code']) }}"
+               alt="Payment QR Code"
+               style="width:210px;height:210px;object-fit:contain;display:block;border-radius:6px">
+        </div>
+        <p style="font-size:12px;color:var(--text-muted);margin-top:12px">Scan using GPay, PhonePe, Paytm or any UPI app</p>
+      {% else %}
+        <div style="width:210px;height:210px;border:2px dashed var(--border);border-radius:12px;display:flex;align-items:center;justify-content:center;margin:0 auto;flex-direction:column;gap:10px">
+          <i class="fas fa-qrcode" style="font-size:48px;color:var(--text-muted)"></i>
+          <p style="font-size:12px;color:var(--text-muted);text-align:center;padding:0 16px">QR code not yet uploaded.<br>Contact the organizer.</p>
+        </div>
+      {% endif %}
+    </div>
+
+    <!-- Upload Proof Form -->
+    <form method="POST" action="{{ url_for('payments.submit', event_id=event['id']) }}" enctype="multipart/form-data" style="padding-top:8px">
+      <p style="font-size:14px;font-weight:600;margin-bottom:16px;color:var(--text-primary)">
+        <i class="fas fa-upload" style="color:var(--accent)"></i> After Payment — Submit Proof
+      </p>
+
+      <div class="form-group" style="margin-bottom:16px">
+        <label style="font-size:13px;font-weight:600;color:var(--text-secondary);display:block;margin-bottom:8px">
+          UTR / Transaction Reference Number <span style="color:var(--accent)">*</span>
+        </label>
+        <input type="text" name="utr_number" class="form-input"
+               placeholder="e.g. 123456789012 or UPI Ref No."
+               required style="font-family:monospace;letter-spacing:1px">
+        <p style="font-size:11px;color:var(--text-muted);margin-top:6px">Find this in your UPI app's transaction history</p>
+      </div>
+
+      <div class="form-group" style="margin-bottom:24px">
+        <label style="font-size:13px;font-weight:600;color:var(--text-secondary);display:block;margin-bottom:8px">
+          Payment Screenshot <span style="color:var(--accent)">*</span>
+        </label>
+        <div id="dropzone" style="border:2px dashed var(--border);border-radius:10px;padding:24px;text-align:center;cursor:pointer;transition:all .2s"
+             onclick="document.getElementById('screenshotInput').click()"
+             ondragover="event.preventDefault();this.style.borderColor='var(--accent)'"
+             ondragleave="this.style.borderColor='var(--border)'"
+             ondrop="handleDrop(event)">
+          <i class="fas fa-image" style="font-size:28px;color:var(--text-muted);margin-bottom:8px"></i>
+          <p id="dropLabel" style="font-size:13px;color:var(--text-muted);margin:0">Click or drag &amp; drop your payment screenshot</p>
+          <p style="font-size:11px;color:var(--text-muted);margin-top:4px">PNG, JPG, WEBP (Max 5MB)</p>
+          <input type="file" id="screenshotInput" name="payment_screenshot"
+                 accept=".png,.jpg,.jpeg,.webp" required style="display:none"
+                 onchange="previewFile(this)">
+        </div>
+        <div id="previewBox" style="display:none;margin-top:12px;text-align:center">
+          <img id="previewImg" style="max-height:160px;border-radius:8px;border:1px solid var(--border)">
+          <p id="previewName" style="font-size:12px;color:var(--text-muted);margin-top:6px"></p>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-red btn-full btn-lg">
+        <i class="fas fa-paper-plane"></i> Submit Payment Proof
+      </button>
+      <p style="font-size:12px;color:var(--text-muted);text-align:center;margin-top:10px">
+        <i class="fas fa-clock"></i> Your registration will be confirmed after admin verifies your payment
+      </p>
+    </form>
+
+    <div style="text-align:center;margin-top:16px">
+      <a href="{{ url_for('events.event_detail', event_id=event['id']) }}" style="font-size:13px;color:var(--text-muted)">← Cancel and go back</a>
+    </div>
+  </div>
+</div>
+
+<script>
+function previewFile(input) {
+  const file = input.files[0];
+  if (!file) return;
+  document.getElementById('dropLabel').textContent = file.name;
+  const reader = new FileReader();
+  reader.onload = e => {
+    document.getElementById('previewImg').src = e.target.result;
+    document.getElementById('previewName').textContent = file.name + ' (' + (file.size/1024).toFixed(1) + ' KB)';
+    document.getElementById('previewBox').style.display = 'block';
+    document.getElementById('dropzone').style.borderColor = 'var(--accent)';
+  };
+  reader.readAsDataURL(file);
+}
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('dropzone').style.borderColor = 'var(--border)';
+  const file = e.dataTransfer.files[0];
+  if (file) {
+    const input = document.getElementById('screenshotInput');
+    const dt = new DataTransfer();
+    dt.items.add(file);
+    input.files = dt.files;
+    previewFile(input);
+  }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% from 'admin/_sidebar.html' import sidebar %}
+{% block title %}Manage Users{% endblock %}
+{% block content %}
+<div class="admin-layout">
+  {{ sidebar('users') }}
+  <main class="admin-main">
+    <div class="admin-header"><h1 class="admin-title">All Users</h1><p class="admin-sub">{{ users|length }} registered users</p></div>
+    <div class="table-wrapper">
+      <table class="table">
+        <thead><tr><th>#</th><th>Name</th><th>Email</th><th>Roll No.</th><th>Department</th><th>Joined</th><th>Role</th></tr></thead>
+        <tbody>
+          {% for u in users %}
+          <tr>
+            <td>{{ loop.index }}</td>
+            <td><strong>{{ u['name'] }}</strong></td>
+            <td>{{ u['email'] }}</td>
+            <td>{{ u['roll_number'] or '—' }}</td>
+            <td>{{ u['department'] or '—' }}</td>
+            <td>{{ u['created_at'][:10] }}</td>
+            <td>{% if u['is_admin'] %}<span class="status-badge status-pending">Admin</span>{% else %}<span class="status-badge status-confirmed">Student</span>{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </main>
+</div>
+{% endblock %}
